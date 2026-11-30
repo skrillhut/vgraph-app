@@ -12,10 +12,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.awt.geom.QuadCurve2D;
 
 abstract class Figure {
     enum Kind {
-        RECTANGLE("Прямоугольник"), ELLIPSE("Эллипс"), LINE("Линия"), POLYGON("Многоугольник");
+        RECTANGLE("Прямоугольник"), ELLIPSE("Эллипс"), LINE("Линия"), POLYGON("Многоугольник"), CURVE("Кривая");
         final String label;
         Kind(String label) { this.label = label; }
     }
@@ -35,7 +36,9 @@ abstract class Figure {
     static Figure create(Kind kind, List<Point> points, Color fill, Color stroke) {
         if (kind == Kind.POLYGON) {
             if (points.size() < 3) throw new IllegalArgumentException("Многоугольнику нужны хотя бы три точки");
-        } else if (points.size() != 2) {
+        } else if (kind== Kind.CURVE) {
+            if (points.size() != 3) throw new IllegalArgumentException("Для кривой нужны три точки");
+        }else if (points.size() !=2){
             throw new IllegalArgumentException("Для фигуры нужны две точки");
         }
         switch (kind) {
@@ -43,6 +46,7 @@ abstract class Figure {
             case ELLIPSE: return new EllipseFigure(points, fill, stroke);
             case LINE: return new LineFigure(points, fill, stroke);
             case POLYGON: return new PolygonFigure(points, fill, stroke);
+            case CURVE: return new CurveFigure(points, fill, stroke);
             default: throw new AssertionError(kind);
         }
     }
@@ -62,7 +66,7 @@ abstract class Figure {
 
     void draw(Graphics2D g) {
         Shape shape = geometry();
-        if (kind != Kind.LINE) {
+        if (kind != Kind.LINE && kind != Kind.CURVE) {
             g.setColor(fill);
             g.fill(shape);
         }
@@ -114,7 +118,8 @@ abstract class Figure {
     }
 
     String svg() {
-        return "  <" + svgElement() + " fill=\"" + (kind == Kind.LINE ? "none" : hex(fill))
+        boolean isOpenLine = (kind == Kind.LINE || kind == Kind.CURVE);
+        return "  <" + svgElement() + " fill=\"" + (isOpenLine ? "none" : hex(fill))
                 + "\" stroke=\"" + hex(stroke) + "\" stroke-width=\"2\"/>";
     }
 }
@@ -180,6 +185,7 @@ final class PolygonFigure extends Figure {
         path.closePath();
         return path;
     }
+
     String svgElement() {
         StringBuilder coords = new StringBuilder();
         for (int i = 0; i < pointCount(); i++) {
@@ -188,5 +194,35 @@ final class PolygonFigure extends Figure {
             coords.append(p.x).append(',').append(p.y);
         }
         return "polygon points=\"" + coords + "\"";
+    }
+}
+
+final class CurveFigure extends Figure {
+    CurveFigure(List<Point> points, Color fill, Color stroke) {
+        super(Kind.CURVE, points, fill, stroke);
+    }
+
+    Shape geometry() {
+        Point p0 = point(0);
+        Point ctrl = point(1);
+        Point p2 = point(2);
+        return new QuadCurve2D.Double(p0.x, p0.y, ctrl.x, ctrl.y, p2.x, p2.y);
+    }
+
+    Point[] handles() {
+        return new Point[] { point(0), point(1), point(2) };
+    }
+
+    Figure resize(int handle, Point target) {
+        List<Point> pts = Arrays.asList(point(0), point(1), point(2));
+        pts.set(handle, target);
+        return create(kind, pts, fill, stroke);
+    }
+
+    String svgElement() {
+        Point p0 = point(0);
+        Point ctrl = point(1);
+        Point p2 = point(2);
+        return "path d=\"M " + p0.x + "," + p0.y + " Q " + ctrl.x + "," + ctrl.y + " " + p2.x + "," + p2.y + "\"";
     }
 }

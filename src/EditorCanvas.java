@@ -48,6 +48,10 @@ final class EditorCanvas extends JPanel {
             public void mouseMoved(MouseEvent e) {
                 if (!vertices.isEmpty()) {
                     cursor = position(e);
+                    if (tool == Figure.Kind.CURVE && vertices.size() == 2) {
+                        preview = Figure.create(Figure.Kind.CURVE,
+                                Arrays.asList(vertices.get(0), cursor, vertices.get(1)), fill, stroke);
+                    }
                     repaint();
                 }
             }
@@ -121,9 +125,11 @@ final class EditorCanvas extends JPanel {
 
     private void press(MouseEvent event) {
         Point p = position(event);
-        if (tool == Figure.Kind.POLYGON) {
-            placeVertex(p, event.getClickCount());
+        if (tool == Figure.Kind.CURVE && vertices.size() == 2) {
+            add(Figure.create(Figure.Kind.CURVE,
+                    Arrays.asList(vertices.get(0), p, vertices.get(1)), fill, stroke));
             return;
+        }
         }
         start = p;
         if (tool != null) return;
@@ -172,7 +178,10 @@ final class EditorCanvas extends JPanel {
     private Figure dragPreview(Point p) {
         if (p.equals(start)) return null;
         if (tool != null) {
-            if (tool != Figure.Kind.LINE && (start.x == p.x || start.y == p.y)) return null;
+            if (tool != Figure.Kind.LINE && tool != Figure.Kind.CURVE && (start.x == p.x || start.y == p.y)) return null;
+            if (tool == Figure.Kind.CURVE) {
+                return Figure.create(tool, Arrays.asList(start, p, p), fill, stroke);
+            }
             return Figure.create(tool, Arrays.asList(start, p), fill, stroke);
         }
 
@@ -193,6 +202,14 @@ final class EditorCanvas extends JPanel {
     private void release(Point p) {
         Figure result = dragPreview(p);
         if (result != null && tool != null) {
+            if (tool == Figure.Kind.CURVE) {
+                vertices.add(start);
+                vertices.add(p);
+                start = null;
+                cursor = p;
+                repaint();
+                return;
+            }
             add(result);
             return;
         }
@@ -237,7 +254,7 @@ final class EditorCanvas extends JPanel {
             }
             if (tool != null && preview != null) preview.draw(g);
             if (selected >= 0) drawHandles(g, preview == null ? selection() : preview);
-            if (!vertices.isEmpty()) {
+            if (!vertices.isEmpty() && tool == Figure.Kind.POLYGON) {
                 Path2D path = new Path2D.Double();
                 path.moveTo(vertices.get(0).x, vertices.get(0).y);
                 for (Point p : vertices) path.lineTo(p.x, p.y);
