@@ -125,11 +125,14 @@ final class EditorCanvas extends JPanel {
 
     private void press(MouseEvent event) {
         Point p = position(event);
+        if (tool == Figure.Kind.POLYGON) {
+            placeVertex(p, event.getClickCount());
+            return;
+        }
         if (tool == Figure.Kind.CURVE && vertices.size() == 2) {
             add(Figure.create(Figure.Kind.CURVE,
                     Arrays.asList(vertices.get(0), p, vertices.get(1)), fill, stroke));
             return;
-        }
         }
         start = p;
         if (tool != null) return;
