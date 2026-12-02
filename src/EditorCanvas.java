@@ -216,7 +216,9 @@ final class EditorCanvas extends JPanel {
             add(result);
             return;
         }
-        if (result != null && result != selection()) drawing.replace(selected, result);
+        if (selected >= 0) {
+            selected = drawing.bringToFront(selected, result == null ? selection() : result);
+        }
         cancel();
     }
 
@@ -251,11 +253,12 @@ final class EditorCanvas extends JPanel {
         try {
             g.scale(zoom, zoom);
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            boolean lifting = selected >= 0 && start != null;
             for (int i = 0; i < drawing.figures().size(); i++) {
-                Figure f = i == selected && preview != null ? preview : drawing.figures().get(i);
-                f.draw(g);
+                if (!lifting || i != selected) drawing.figures().get(i).draw(g);
             }
-            if (tool != null && preview != null) preview.draw(g);
+            if (preview != null) preview.draw(g);
+            else if (lifting) selection().draw(g);
             if (selected >= 0) drawHandles(g, preview == null ? selection() : preview);
             if (!vertices.isEmpty() && tool == Figure.Kind.POLYGON) {
                 Path2D path = new Path2D.Double();

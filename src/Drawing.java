@@ -27,6 +27,17 @@ final class Drawing {
     void remove(int index) { edit(next -> next.remove(index)); }
     void replace(int index, Figure figure) { edit(next -> next.set(index, figure)); }
 
+    int bringToFront(int index, Figure figure) {
+        int front = figures.size() - 1;
+        if (index != front || figures.get(index) != figure) {
+            edit(next -> {
+                next.remove(index);
+                next.add(figure);
+            });
+        }
+        return front;
+    }
+
     private void edit(Consumer<List<Figure>> change) {
         List<Figure> next = new ArrayList<>(figures);
         change.accept(next);
