@@ -225,11 +225,11 @@ final class EditorCanvas extends JPanel {
     void finishPolygon() {
         if (vertices.size() < 3) return;
         Figure polygon = Figure.create(Figure.Kind.POLYGON, vertices, fill, stroke);
-        if (!polygon.isValidGeometry()) return;
         add(polygon);
     }
 
     private void add(Figure figure) {
+        if (!figure.isValidGeometry()) return;
         drawing.add(figure);
         select(null, drawing.figures().size() - 1);
     }

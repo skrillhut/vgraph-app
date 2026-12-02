@@ -202,6 +202,12 @@ final class CurveFigure extends Figure {
         super(Kind.CURVE, points, fill, stroke);
     }
 
+    @Override
+    boolean isValidGeometry() {
+        Point start = point(0);
+        return !start.equals(point(2)) || !start.equals(point(1));
+    }
+
     Shape geometry() {
         Point p0 = point(0);
         Point ctrl = point(1);
@@ -216,7 +222,8 @@ final class CurveFigure extends Figure {
     Figure resize(int handle, Point target) {
         List<Point> pts = Arrays.asList(point(0), point(1), point(2));
         pts.set(handle, target);
-        return create(kind, pts, fill, stroke);
+        Figure resized = create(kind, pts, fill, stroke);
+        return resized.isValidGeometry() ? resized : this;
     }
 
     String svgElement() {
